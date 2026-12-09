@@ -16,10 +16,21 @@ import {
 import { evaluateEligibilityRules } from "./eligibility";
 import {
   buildPromptTrace,
+  detectHinglishQuery,
   formatSchemeContextForPrompt,
   retrieveRelevantSchemes,
 } from "./rag";
 import { OFFICIAL_AUTHORITY_DISCLAIMER, verifyTrustedUrl } from "./safety";
+
+const LEGACY_DEPRECATED_MODEL_RE = /^gemini-(?:1\.5|2\.0|2\.5)\b/i;
+
+export function resolveActiveGeminiModel(): string {
+  const configured = process.env.GEMINI_MODEL?.trim();
+  if (!configured || LEGACY_DEPRECATED_MODEL_RE.test(configured)) {
+    return "gemini-3.8-flash";
+  }
+  return configured;
+}
 
 const LANGUAGE_NAMES: Record<LanguageCode, string> = {
   en: "English (simple, clear everyday phrasing)",
@@ -356,7 +367,11 @@ export async function generateGeminiGroundedResponse(params: {
   } = params;
 
   const ai = new GoogleGenAI({ apiKey });
-  const targetLanguageLabel = LANGUAGE_NAMES[language];
+  const activeModel = resolveActiveGeminiModel();
+  const effectiveHinglish = language === "en" && detectHinglishQuery(query);
+  const targetLanguageLabel = effectiveHinglish
+    ? "Simple Hindi / Hinglish (reply in clear Hindi or Hinglish matching the user's conversational phrasing)"
+    : LANGUAGE_NAMES[language];
   const groundedSourcesText = formatSchemeContextForPrompt(matches);
   const systemInstruction = `${CORE_SYSTEM_PROMPT}\n\nTARGET OUTPUT LANGUAGE: ${targetLanguageLabel}`;
 
@@ -383,7 +398,7 @@ Select the most relevant schemes by their exact "ID" in recommendedSchemeIds, bu
 
   for (let round = 0; round < 3; round++) {
     interaction = (await ai.interactions.create({
-      model: "gemini-3.8-flash",
+      model: activeModel,
       system_instruction: systemInstruction,
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       input: currentInput as any,
@@ -491,7 +506,7 @@ Select the most relevant schemes by their exact "ID" in recommendedSchemeIds, bu
     followUpSuggestions: validated.followUpSuggestions,
     disclaimer: OFFICIAL_AUTHORITY_DISCLAIMER,
     engineMode: "gemini-live",
-    modelUsed: "gemini-3.8-flash",
+    modelUsed: activeModel,
     interactionId: interaction.id,
     language,
     retrievedCount: matches.length,

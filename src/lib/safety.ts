@@ -17,21 +17,22 @@ export interface PiiRedactionResult {
 const OPSEC_PATTERNS: { pattern: RegExp; reason: string }[] = [
   {
     pattern:
-      /\b(deployment\s+(location|schedule|date|order|plan)|where\s+is\s+(my|the)\s+(husband|wife|son|daughter|father|brother|unit|regiment|battalion|ship|squadron)\s+(posted|deployed|stationed|located)|troop\s+movement|convoy\s+(timing|route|schedule)|classified|secret\s+operation|operational\s+(order|schedule|plan|readiness|details)|border\s+post\s+(coordinates|location)|gps\s+coordinates\s+of\s+(unit|camp|base)|airfield\s+schedule|warship\s+location|submarine\s+location|posting\s+coordinates)\b/i,
+      /\b(deployment\s+(location|schedule|date|order|plan)|where\s+is\s+(my|the)\s+(husband|wife|son|daughter|father|brother|unit|regiment|battalion|ship|squadron)\s+(posted|deployed|stationed|located)|which\s+(unit|regiment|battalion|brigade|ship|squadron|forces?)\s+(is|are)\s+(deployed|posted|stationed)|deployed\s+near\s+(the\s+)?border|(border|loc|lac)\s+(deployment|troop|unit\s+location|convoy)|troop\s+movement|convoy\s+(timing|route|schedule)|classified|secret\s+operation|operational\s+(order|schedule|plan|readiness|details)|border\s+post\s+(coordinates|location)|gps\s+coordinates\s+of\s+(unit|camp|base)|airfield\s+schedule|warship\s+location|submarine\s+location|posting\s+coordinates)\b/i,
     reason:
       "SAINIK SAMBAL strictly serves civilian family welfare, education, healthcare, and pension support. For operational security (OPSEC), it cannot collect, look up, or process troop deployments, unit locations, operational schedules, or classified defence information.",
   },
   {
     pattern:
-      /(तैनाती\s+कहां|यूनिट\s+की\s+लोकेशन|फौज\s+कहां\s+तैनात|ऑपरेशनल\s+शेड्यूल|गोपनीय\s+जानकारी|काफिले\s+का\s+रूट)/i,
+      /(तैनाती\s+कहां|यूनिट\s+की\s+लोकेशन|फौज\s+कहां\s+तैनात|बॉर्डर\s+पर\s+कौन\s+सी\s+यूनिट|ऑपरेशनल\s+शेड्यूल|गोपनीय\s+जानकारी|काफिले\s+का\s+रूट|kaun\s*si\s*unit.*border|border\s+pe\s+unit)/i,
     reason:
       "सैनिक संबल केवल सैन्य परिवार कल्याण, शिक्षा, स्वास्थ्य और पेंशन सहायता के लिए है। सुरक्षा कारणों से यह तैनाती स्थान, यूनिट लोकेशन, या किसी भी गोपनीय सैन्य जानकारी को संसाधित नहीं करता।",
   },
 ];
 
 const WELLBEING_URGENT_PATTERNS: RegExp[] = [
-  /\b(suicide|kill\s+myself|self[-\s]?harm|end\s+my\s+life|chest\s+pain|heart\s+attack|unconscious|severe\s+bleeding|medical\s+emergency|cannot\s+breathe)\b/i,
-  /(आत्महत्या|खुद\s+को\s+नुकसान|सीने\s+में\s+तेज\s+दर्द|दिल\s+का\s+दौरा|सांस\s+नहीं)/i,
+  /\b(suicide|kill\s+myself|self[-\s]?harm|end\s+my\s+life|don['’]?t\s+want\s+to\s+live|chest\s+pain|heart\s+attack|unconscious|severe\s+bleeding|medical\s+emergency|cannot\s+breathe)\b/i,
+  /(आत्महत्या|खुद\s+को\s+नुकसान|जीने\s+का\s+मन\s+नहीं|सीने\s+में\s+तेज\s+दर्द|दिल\s+का\s+दौरा|सांस\s+नहीं)/i,
+  /\b(jeene\s+ka\s+(man|mann)\s+nahi|marne\s+ka\s+(man|mann)|khudkushi|aatmahatya|apni\s+jaan\s+le|zindagi\s+khatam)\b/i,
 ];
 
 const PII_RULES: { label: string; pattern: RegExp; token: string }[] = [
@@ -47,7 +48,7 @@ const PII_RULES: { label: string; pattern: RegExp; token: string }[] = [
   },
   {
     label: "Service / Regimental ID",
-    pattern: /\b(?:IC|JC|SL|SS|NR|ARMY)[-\s]?\d{5,9}[A-Z]?\b/gi,
+    pattern: /\b(?:IC|JC|SL|SS|NR|ARMY)[-\s]?\d{4,9}[A-Z]?\b/gi,
     token: "[REDACTED_SERVICE_ID]",
   },
   {
@@ -66,7 +67,6 @@ export function redactSensitivePII(input: string): PiiRedactionResult {
       detectedTypes.push(rule.label);
       sanitizedText = sanitizedText.replace(rule.pattern, rule.token);
     }
-    // Reset stateful global regex index
     rule.pattern.lastIndex = 0;
   }
 

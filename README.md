@@ -43,3 +43,31 @@ npm run build
 npm run start -- -p 3045
 node tests/verify-api.mjs
 ```
+
+---
+
+## Deploy to Google Cloud Run
+
+Included in the repository root: `Dockerfile`, `.dockerignore`, and `.env.example`.
+
+```bash
+gcloud auth login
+gcloud config set project YOUR_PROJECT_ID
+
+# Option A: Direct environment variable
+gcloud run deploy sainik-sambal \
+  --source . \
+  --region asia-south1 \
+  --allow-unauthenticated \
+  --set-env-vars GEMINI_MODEL=gemini-3.8-flash \
+  --set-env-vars GEMINI_API_KEY=YOUR_GEMINI_API_KEY
+
+# Option B: Secret Manager (Recommended)
+printf "YOUR_GEMINI_API_KEY" | gcloud secrets create gemini-api-key --data-file=-
+gcloud run deploy sainik-sambal \
+  --source . \
+  --region asia-south1 \
+  --allow-unauthenticated \
+  --set-env-vars GEMINI_MODEL=gemini-3.8-flash \
+  --set-secrets GEMINI_API_KEY=gemini-api-key:latest
+```

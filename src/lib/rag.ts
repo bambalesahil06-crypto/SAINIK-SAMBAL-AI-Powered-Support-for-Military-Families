@@ -318,6 +318,13 @@ const LANGUAGE_BANNERS: Record<
   },
 };
 
+const HINGLISH_QUERY_PATTERN =
+  /\b(kaise|banega|milega|kahan|mujhe|papa|mummy|pati|patni|beti|beta|chahiye|batao|bataiye|madad|hain|karta|nahi|karna|karein|kaun)\b/i;
+
+export function detectHinglishQuery(text: string): boolean {
+  return HINGLISH_QUERY_PATTERN.test(text);
+}
+
 export function buildGroundedFallbackResponse(params: {
   query: string;
   matches: RetrievedSchemeMatch[];
@@ -328,6 +335,7 @@ export function buildGroundedFallbackResponse(params: {
   attachmentName?: string;
 }): AssistantResponse {
   const {
+    query,
     matches,
     language,
     safetyNotice,
@@ -335,7 +343,9 @@ export function buildGroundedFallbackResponse(params: {
     piiNotice,
     attachmentName,
   } = params;
-  const langPack = LANGUAGE_BANNERS[language] || LANGUAGE_BANNERS.en;
+  const effectiveLang: LanguageCode =
+    language === "en" && detectHinglishQuery(query) ? "hi" : language;
+  const langPack = LANGUAGE_BANNERS[effectiveLang] || LANGUAGE_BANNERS.en;
   const top = matches[0]?.scheme;
 
   const cards = matches.map((m) =>
@@ -375,7 +385,7 @@ export function buildGroundedFallbackResponse(params: {
 
   const summary = top
     ? `${langPack.intro} ${
-        language === "hi" ? top.titleHi : top.title
+        effectiveLang === "hi" ? top.titleHi : top.title
       } (${top.authority}) — ${top.benefitSummary}`
     : langPack.intro;
 
@@ -384,7 +394,7 @@ export function buildGroundedFallbackResponse(params: {
   }${matches
     .map(
       (m, idx) =>
-        `${idx + 1}. ${language === "hi" ? m.scheme.titleHi : m.scheme.title}\n• Benefit: ${
+        `${idx + 1}. ${effectiveLang === "hi" ? m.scheme.titleHi : m.scheme.title}\n• Benefit: ${
           m.scheme.benefitSummary
         }\n• Portal: ${m.scheme.portalUrl} (Helpline: ${
           m.scheme.helpline
@@ -406,7 +416,7 @@ export function buildGroundedFallbackResponse(params: {
     followUpSuggestions: langPack.followUps,
     disclaimer: OFFICIAL_AUTHORITY_DISCLAIMER,
     engineMode: "local-rag-fallback",
-    language,
+    language: effectiveLang,
     retrievedCount: matches.length,
     attachmentAnalyzed: attachmentName,
     promptTrace: buildPromptTrace({
