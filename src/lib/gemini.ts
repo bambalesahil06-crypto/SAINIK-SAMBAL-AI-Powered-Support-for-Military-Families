@@ -22,14 +22,8 @@ import {
 } from "./rag";
 import { OFFICIAL_AUTHORITY_DISCLAIMER, verifyTrustedUrl } from "./safety";
 
-const LEGACY_DEPRECATED_MODEL_RE = /^gemini-(?:1\.5|2\.0|2\.5)\b/i;
-
 export function resolveActiveGeminiModel(): string {
-  const configured = process.env.GEMINI_MODEL?.trim();
-  if (!configured || LEGACY_DEPRECATED_MODEL_RE.test(configured)) {
-    return "gemini-3.8-flash";
-  }
-  return configured;
+  return process.env.GEMINI_MODEL?.trim() || "gemini-3.8-flash";
 }
 
 const LANGUAGE_NAMES: Record<LanguageCode, string> = {

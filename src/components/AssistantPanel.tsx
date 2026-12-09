@@ -53,8 +53,8 @@ interface AssistantPanelProps {
   onRoleChange: (r: FamilyRole) => void;
   onBranchChange: (b: ServiceBranch) => void;
   onCategoryChange: (c: WelfareCategory) => void;
-  sessionApiKey: string;
   serverConfigured: boolean;
+  activeModel: string;
   preferFallback: boolean;
   onOpenSchemeModal: (scheme: WelfareScheme) => void;
   externalQueryTrigger: { text: string; seq: number } | null;
@@ -150,8 +150,8 @@ export function AssistantPanel({
   onRoleChange,
   onBranchChange,
   onCategoryChange,
-  sessionApiKey,
   serverConfigured,
+  activeModel,
   preferFallback,
   onOpenSchemeModal,
   externalQueryTrigger,
@@ -174,7 +174,7 @@ export function AssistantPanel({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
 
-  const liveKeyReady = (Boolean(sessionApiKey) || serverConfigured) && !preferFallback;
+  const liveKeyReady = serverConfigured && !preferFallback;
 
   const submitQuestion = useCallback(
     async (
@@ -196,16 +196,9 @@ export function AssistantPanel({
       const lastInteractionId = lastInteractionIdRef.current;
 
       try {
-        const headers: Record<string, string> = {
-          "Content-Type": "application/json",
-        };
-        if (sessionApiKey) {
-          headers["x-gemini-api-key"] = sessionApiKey;
-        }
-
         const res = await fetch("/api/assist/stream", {
           method: "POST",
-          headers,
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             query: trimmed,
             language,
@@ -282,7 +275,7 @@ export function AssistantPanel({
         setLoadingStageText("");
       }
     },
-    [language, role, branch, category, sessionApiKey, preferFallback, attachment]
+    [language, role, branch, category, preferFallback, attachment]
   );
 
   useEffect(() => {
@@ -447,12 +440,12 @@ export function AssistantPanel({
             {liveKeyReady ? (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-accent-soft)] px-3 py-1 text-xs font-bold text-[var(--color-accent)]">
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Live Gemini 3.8 Flash Ready</span>
+                <span>Live {activeModel} Ready</span>
               </span>
             ) : (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-amber-soft)] px-3 py-1 text-xs font-bold text-[var(--color-amber-ink)]">
                 <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Grounded Local RAG Mode (Add API Key for Live Gemini)</span>
+                <span>Grounded Local RAG Mode (Server Fallback)</span>
               </span>
             )}
           </div>

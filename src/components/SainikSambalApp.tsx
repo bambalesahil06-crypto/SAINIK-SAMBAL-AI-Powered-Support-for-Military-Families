@@ -68,7 +68,7 @@ export function SainikSambalApp() {
   const [apiModalOpen, setApiModalOpen] = useState(false);
   const [archModalOpen, setArchModalOpen] = useState(false);
   const [serverConfigured, setServerConfigured] = useState(false);
-  const [sessionApiKey, setSessionApiKey] = useState("");
+  const [activeModel, setActiveModel] = useState("gemini-3.8-flash");
   const [preferFallback, setPreferFallback] = useState(false);
 
   const [externalQueryTrigger, setExternalQueryTrigger] = useState<{
@@ -93,11 +93,11 @@ export function SainikSambalApp() {
       .then((res) => res.json())
       .then((data) => {
         if (!active) return;
-        const savedKey =
-          sessionStorage.getItem("sainik_sambal_gemini_key") || "";
-        if (savedKey) setSessionApiKey(savedKey);
         if (typeof data.geminiServerConfigured === "boolean") {
           setServerConfigured(data.geminiServerConfigured);
+        }
+        if (typeof data.model === "string" && data.model) {
+          setActiveModel(data.model);
         }
       })
       .catch(() => {
@@ -108,15 +108,6 @@ export function SainikSambalApp() {
       active = false;
     };
   }, []);
-
-  function handleSaveSessionKey(key: string) {
-    setSessionApiKey(key);
-    if (key) {
-      sessionStorage.setItem("sainik_sambal_gemini_key", key);
-    } else {
-      sessionStorage.removeItem("sainik_sambal_gemini_key");
-    }
-  }
 
   const filteredSchemes = useMemo(() => {
     const q = dirSearch.trim().toLowerCase();
@@ -155,8 +146,7 @@ export function SainikSambalApp() {
     document.getElementById("ai-assistant")?.scrollIntoView({ behavior: "smooth" });
   }
 
-  const liveAiActive =
-    (Boolean(sessionApiKey) || serverConfigured) && !preferFallback;
+  const liveAiActive = serverConfigured && !preferFallback;
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -402,8 +392,8 @@ export function SainikSambalApp() {
           onRoleChange={setRole}
           onBranchChange={setBranch}
           onCategoryChange={setCategory}
-          sessionApiKey={sessionApiKey}
           serverConfigured={serverConfigured}
+          activeModel={activeModel}
           preferFallback={preferFallback}
           onOpenSchemeModal={setSelectedScheme}
           externalQueryTrigger={externalQueryTrigger}
@@ -641,8 +631,7 @@ export function SainikSambalApp() {
         open={apiModalOpen}
         onClose={() => setApiModalOpen(false)}
         serverConfigured={serverConfigured}
-        sessionApiKey={sessionApiKey}
-        onSaveSessionApiKey={handleSaveSessionKey}
+        activeModel={activeModel}
         preferFallback={preferFallback}
         onTogglePreferFallback={setPreferFallback}
       />

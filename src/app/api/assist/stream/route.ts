@@ -92,8 +92,8 @@ export async function POST(request: NextRequest) {
     attachment,
   } = parsed.data;
 
-  const headerApiKey = request.headers.get("x-gemini-api-key")?.trim();
-  const apiKey = headerApiKey || process.env.GEMINI_API_KEY?.trim() || "";
+  // Server-side API key only — never accept API keys from client headers.
+  const apiKey = process.env.GEMINI_API_KEY?.trim() || "";
 
   const stream = new ReadableStream({
     async start(controller) {

@@ -1,14 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { KeyRound, ShieldCheck, Sparkles, X } from "lucide-react";
+import { Lock, ShieldCheck, Sparkles, X } from "lucide-react";
 
 interface ApiKeyDialogProps {
   open: boolean;
   onClose: () => void;
   serverConfigured: boolean;
-  sessionApiKey: string;
-  onSaveSessionApiKey: (key: string) => void;
+  activeModel: string;
   preferFallback: boolean;
   onTogglePreferFallback: (val: boolean) => void;
 }
@@ -16,17 +15,14 @@ interface ApiKeyDialogProps {
 function ApiKeyDialogForm({
   onClose,
   serverConfigured,
-  sessionApiKey,
-  onSaveSessionApiKey,
+  activeModel,
   preferFallback,
   onTogglePreferFallback,
 }: Omit<ApiKeyDialogProps, "open">) {
-  const [draftKey, setDraftKey] = useState(sessionApiKey);
   const [draftFallback, setDraftFallback] = useState(preferFallback);
 
   function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    onSaveSessionApiKey(draftKey.trim());
     onTogglePreferFallback(draftFallback);
     onClose();
   }
@@ -43,7 +39,7 @@ function ApiKeyDialogForm({
             id="api-settings-title"
             className="text-lg font-bold text-[var(--color-ink)]"
           >
-            Gemini AI Engine Configuration
+            AI Engine Mode & Server Security
           </h1>
         </div>
         <button
@@ -67,51 +63,33 @@ function ApiKeyDialogForm({
             <span>
               Server Environment Status:{" "}
               {serverConfigured
-                ? "GEMINI_API_KEY configured on server"
-                : "No server GEMINI_API_KEY detected"}
+                ? `GEMINI_API_KEY configured (${activeModel})`
+                : "Offline Grounded RAG Mode (no server GEMINI_API_KEY set)"}
             </span>
           </div>
           <p className="mt-1.5 text-xs text-[var(--color-ink-muted)]">
-            When a Gemini API key is active, queries invoke{" "}
-            <code className="font-mono font-bold">gemini-3.8-flash</code> via{" "}
+            When configured on the server, queries invoke{" "}
+            <code className="font-mono font-bold">{activeModel}</code> via{" "}
             <code className="font-mono">@google/genai</code> Interactions API
-            with structured JSON grounding. Otherwise, the Verified Local RAG
-            Retrieval engine provides deterministic grounded guidance.
+            with tool calling and structured JSON grounding. Otherwise, the
+            Verified Local RAG Retrieval engine handles all welfare queries
+            deterministically.
           </p>
         </div>
 
-        <div>
-          <label
-            htmlFor="gemini-session-key"
-            className="flex items-center gap-2 text-sm font-bold text-[var(--color-ink)]"
-          >
-            <KeyRound className="h-4 w-4" aria-hidden="true" />
-            <span>Optional Session Gemini API Key (for live demo)</span>
-          </label>
-          <p
-            id="gemini-key-hint"
-            className="mt-1 text-xs text-[var(--color-ink-muted)]"
-          >
-            Kept strictly in browser tab memory/sessionStorage for this demo
-            session and sent only to your local Next.js{" "}
-            <code className="font-mono">/api/assist</code> handler. Never saved
-            on disk.
-          </p>
-          <input
-            id="gemini-session-key"
-            type="password"
-            value={draftKey}
-            onChange={(e) => setDraftKey(e.target.value)}
-            aria-describedby="gemini-key-hint"
-            autoComplete="off"
-            spellCheck={false}
-            placeholder={
-              serverConfigured
-                ? "Server key already active (leave blank unless overriding)"
-                : "Paste AIza... key to enable live Gemini 3.8 Flash"
-            }
-            className="mt-2 min-h-[44px] w-full rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg)] px-3 py-2 text-sm text-[var(--color-ink)]"
+        <div className="flex items-start gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3.5 text-xs text-[var(--color-ink-muted)]">
+          <Lock
+            className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-primary)]"
+            aria-hidden="true"
           />
+          <p>
+            <strong className="text-[var(--color-ink)]">
+              Server-Side Secret Policy:
+            </strong>{" "}
+            API keys are read strictly from server environment variables or
+            Google Cloud Secret Manager (<code className="font-mono">GEMINI_API_KEY</code>)
+            and are never accepted from browser headers or stored in client storage.
+          </p>
         </div>
 
         <div className="flex items-start gap-3 rounded-lg border border-[var(--color-border)] p-3.5">
@@ -127,11 +105,11 @@ function ApiKeyDialogForm({
               htmlFor="prefer-fallback-toggle"
               className="cursor-pointer text-sm font-bold text-[var(--color-ink)]"
             >
-              Use Offline Grounded Retrieval Fallback Mode
+              Force Offline Grounded Retrieval Mode
             </label>
             <p className="text-xs text-[var(--color-ink-muted)]">
-              Demonstrates deterministic RAG retrieval, OPSEC guardrails, and
-              verified source linking without making external Gemini API calls.
+              Demonstrates deterministic RAG retrieval, PII masking, and OPSEC
+              guardrails without making external Gemini API calls.
             </p>
           </div>
         </div>
@@ -149,7 +127,7 @@ function ApiKeyDialogForm({
           type="submit"
           className="min-h-[44px] cursor-pointer rounded-lg bg-[var(--color-primary)] px-5 py-2 text-sm font-bold text-[var(--color-primary-contrast)]"
         >
-          Apply Settings
+          Apply Mode
         </button>
       </div>
     </form>
@@ -160,8 +138,7 @@ export function ApiKeyDialog({
   open,
   onClose,
   serverConfigured,
-  sessionApiKey,
-  onSaveSessionApiKey,
+  activeModel,
   preferFallback,
   onTogglePreferFallback,
 }: ApiKeyDialogProps) {
@@ -192,8 +169,7 @@ export function ApiKeyDialog({
           key="api-form"
           onClose={onClose}
           serverConfigured={serverConfigured}
-          sessionApiKey={sessionApiKey}
-          onSaveSessionApiKey={onSaveSessionApiKey}
+          activeModel={activeModel}
           preferFallback={preferFallback}
           onTogglePreferFallback={onTogglePreferFallback}
         />

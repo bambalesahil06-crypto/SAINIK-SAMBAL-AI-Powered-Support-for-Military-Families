@@ -143,9 +143,9 @@ export async function POST(request: NextRequest) {
       limit: 4,
     });
 
-    // 4. Determine API Key (Server env or optional evaluator header)
-    const headerApiKey = request.headers.get("x-gemini-api-key")?.trim();
-    const apiKey = headerApiKey || process.env.GEMINI_API_KEY?.trim() || "";
+    // 4. Determine API Key from server environment only.
+    // Never accept API keys from client headers in production.
+    const apiKey = process.env.GEMINI_API_KEY?.trim() || "";
 
     if (apiKey && !preferFallback) {
       try {
